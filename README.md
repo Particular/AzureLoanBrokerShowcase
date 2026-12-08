@@ -3,23 +3,23 @@
 The Azure LoanBroker showcase is a comprehensive loan broker implementation following the [structure presented](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ComposedMessagingExample.html) by [Gregor Hohpe](https://www.enterpriseintegrationpatterns.com/gregor.html) in his [Enterprise Integration Pattern](https://www.enterpriseintegrationpatterns.com/) book.
 
 > [!Note]
-> The showcase runs locally using Docker, however, due to connection limitations with the Azure Service Bus Emulator, an Azure account is needed for the default setup. The [how to run the example](#how-to-run-the-example) section details how to configure the solution to connect to Azure services. A separate Docker Compose file is available for running the solution using the Azure Service Bus Emulator, but this is a cut down version of the showcase that does not demonstrate the full functionality of NServiceBus.
+> The showcase runs locally using Docker; however, due to connection limitations with the Azure Service Bus Emulator, an Azure account is needed for the default setup. The [how to run the example](#how-to-run-the-example) section details how to configure the solution to connect to Azure services. A separate Docker Compose file is available for running the solution using the Azure Service Bus Emulator, but this is a cut down version of the showcase that does not demonstrate the full functionality of NServiceBus.
 
 This is the logical architecture:
 
 ![Logical architecture](https://github.com/user-attachments/assets/5f2ef8b0-c7d4-4cef-ab7b-a8561cbd3282)
 
-And this is how that is represented using Azure services running locally:
+And this is how that is represented using Azure services:
 
 ![Azure Architectural Diagram](img/architecture-view.png)
 
 ## What's in the box
 
-The example is composed by:
+The example is composed of:
 
 - A client application, sending loan requests.
 - A credit bureau providing the customers' credit score.
-- A loan broker service that receives loan requests enriches them with credit scores and orchestrates communication with downstream banks.
+- A loan broker service that receives loan requests, enriches them with credit scores and orchestrates communication with downstream banks.
 - Three bank adapters, acting like Anti-Corruption layers (ACL), simulate communication with downstream banks offering loans.
 - An email sender simulating email communication with customers.
 
@@ -47,9 +47,9 @@ Before running the complete example in Docker, create a local `.env` file from `
 > [!NOTE]
 > The `.env` file is local only and should not be committed.
 
-To run the complete example in Docker, publish the endpoint container images and start the Compose environment from the root folder:
-
 The initial run will pull several containers required to run the demo. See [Ports](#ports) for the host ports these containers expose — make sure they are free before starting.
+
+To run the complete example in Docker, publish the endpoint container images and start the Compose environment from the root folder:
 
 ```shell
 dotnet publish src/AzureLoanBrokerShowcase.slnx -c Release --os linux /t:PublishContainer -m:1
@@ -61,7 +61,7 @@ docker compose up -d
 
 The `dotnet publish` command builds projects and publishes Linux container images to the local Docker registry using the .NET SDK built-in container support. The Docker Compose command starts those endpoint images and configures all the additional infrastructural containers.
 
-To stop the running solution and remove all deployed containers. Using a command prompt, execute the following command:
+To stop the running solution and remove all deployed containers, execute the following command from a command prompt:
 
 ```shell
 docker compose down
@@ -180,30 +180,38 @@ If you prefer to start the endpoints from your IDE to debug the code, make sure 
 docker compose --profile infrastructure up -d
 ```
 
-This starts SQL Server, the Credit Bureau, the Particular Platform, and the observability containers, but not the endpoints.
+This starts SQL Server, the Credit Bureau, the Particular Platform, and the observability containers, but not the endpoints. Wait for the containers to become healthy before starting the endpoints.
 
 When the endpoints run outside Docker, they need the following environment variables. Inside Docker, Compose provides them from the `.env` file and the files in the `env` folder.
 
 | Variable | Needed by | Value |
 | -------- | --------- | ----- |
-| `AZURE_SERVICE_BUS_CONNECTION_STRING` | All endpoints | Your Azure Service Bus connection string (the same value as in `.env`) |
+| `AZURE_SERVICE_BUS_CONNECTION_STRING` | All endpoints | Your Azure Service Bus connection string (the same value as in `.env`), set as a user environment variable |
 | `SQL_CONNECTION_STRING` | All endpoints | `Server=localhost,1433;Database=NServiceBus;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;` |
 | `CREDIT_BUREAU_URL` | LoanBroker | `http://localhost:7071/api/score` |
 
 The SQL Server and Credit Bureau values point at `localhost`, because the container host names (`sqlserver`, `creditbureau`) only resolve inside the Docker network. The endpoints send telemetry to the OpenTelemetry Collector on `http://localhost:5318` by default, so no variable is needed for that.
 
-Set the variables in the environment the IDE starts the endpoints from, for example in the run configuration of each endpoint, or in the `environmentVariables` section of each endpoint's `Properties/launchSettings.json`:
+Set the Azure Service Bus connection string as a user environment variable, then restart the IDE so it picks up the change. Do not put it in `launchSettings.json`, because that file is committed to source control.
+
+```powershell
+[Environment]::SetEnvironmentVariable("AZURE_SERVICE_BUS_CONNECTION_STRING", "<your Azure Service Bus connection string>", "User")
+```
+
+Set the other variables in the environment the IDE starts the endpoints from, for example in the run configuration of each endpoint, or in the `environmentVariables` section of each endpoint's `Properties/launchSettings.json`:
 
 ```json
 "environmentVariables": {
   "DOTNET_ENVIRONMENT": "Development",
-  "AZURE_SERVICE_BUS_CONNECTION_STRING": "<your Azure Service Bus connection string>",
   "SQL_CONNECTION_STRING": "Server=localhost,1433;Database=NServiceBus;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;",
   "CREDIT_BUREAU_URL": "http://localhost:7071/api/score"
 }
 ```
 
-Then start the endpoints from the IDE (for example, using a multiple startup projects configuration). The client is interactive when started from a console. Pass `--demo` to make it send loan requests automatically.
+Then start the endpoints from the IDE (for example, using a multiple startup projects configuration). The client is interactive when started from a console: press `F` to send a single loan request, or `L` to send one every second (`S` stops the repeat sends). Pass `--demo` to make it send loan requests automatically.
+
+> [!IMPORTANT]
+> Do not run the endpoint containers (`docker compose up -d`) at the same time as the endpoints in the IDE. Both would compete for messages from the same queues. Run `docker compose down` first if the full Docker setup is running.
 
 To stop the infrastructure, execute:
 
