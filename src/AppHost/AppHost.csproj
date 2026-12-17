@@ -26,7 +26,6 @@
   </ItemGroup>
 
   <ItemGroup Label="Direct references to transitive dependencies to avoid versions with CVE">
-    <!-- Direct reference to override the vulnerable transitive Microsoft.Bcl.Cryptography 10.0.14 from Aspire.Hosting.SqlServer (GHSA-jhxf-6qff-p2jg) -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
