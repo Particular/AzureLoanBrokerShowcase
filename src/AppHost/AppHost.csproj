@@ -14,8 +14,6 @@
     <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
     <PackageReference Include="Particular.Aspire.Hosting.ServicePlatform" Version="1.1.1" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
-    <!-- Direct reference to override the vulnerable transitive Microsoft.Bcl.Cryptography 10.0.14 from Aspire.Hosting.SqlServer (GHSA-jhxf-6qff-p2jg) -->
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +23,11 @@
     <ProjectReference Include="..\Client\Client.csproj" />
     <ProjectReference Include="..\EmailSender\EmailSender.csproj" />
     <ProjectReference Include="..\LoanBroker\LoanBroker.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Direct references to transitive dependencies to avoid versions with CVE">
+    <!-- Direct reference to override the vulnerable transitive Microsoft.Bcl.Cryptography 10.0.14 from Aspire.Hosting.SqlServer (GHSA-jhxf-6qff-p2jg) -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
