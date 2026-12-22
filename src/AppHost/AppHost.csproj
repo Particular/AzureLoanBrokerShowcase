@@ -27,6 +27,7 @@
 
   <ItemGroup Label="Direct references to transitive dependencies to avoid versions with CVE">
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
 </Project>
